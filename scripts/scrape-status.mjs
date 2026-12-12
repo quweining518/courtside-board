@@ -29,12 +29,20 @@ page.setDefaultTimeout(15000);
 // Time budget per club, so one slow or blocked site can't use up the whole job.
 let until = 0; const budget = (min) => { until = Date.now() + min * 60e3; }; const late = () => Date.now() > until;
 const T0 = Date.now(), log = (...a) => console.log(`[${Math.round((Date.now() - T0) / 1000)}s]`, ...a);
+// What the page looks like from the runner (title + start of the text), logged once per club to diagnose blocks and layout changes.
+const seenDiag = new Set();
+async function diag(tag) { if (seenDiag.has(tag)) return; seenDiag.add(tag);
+  const t = await page.title().catch(() => ""), b = (await page.locator("body").innerText({ timeout: 5000 }).catch(() => "")).replace(/\s+/g, " ").slice(0, 400);
+  log(tag, "page:", JSON.stringify(t), "|", b); }
+const go = (u) => page.goto(u, { waitUntil: "domcontentloaded", timeout: 45000 });
 const blocked = async () => /Error 1015|rate limited|Access denied|Attention Required|Just a moment|Verify you are human/i.test(await page.title() + " " + (await page.locator("body").innerText().catch(() => "")).slice(0, 400));
 
 // ---------- Maywood Racquets Club (CourtReserve) ----------
 async function maywood() {
   const horizon = new Date(nyToday().getTime() + 21 * 864e5);
-  await page.goto("https://book.maywoodracquetsclub.com/Online/Public/EmbedCode/8892/58528", { waitUntil: "networkidle", timeout: 60000 });
+  await go("https://book.maywoodracquetsclub.com/Online/Public/EmbedCode/8892/58528");
+  await page.getByText("Details").first().waitFor({ timeout: 20000 }).catch(() => {});
+  await diag("maywood list");
   if (await blocked()) throw new Error("Maywood list blocked");
   log("maywood list loaded");
   const list = await page.evaluate(() => {
@@ -58,14 +66,15 @@ async function maywood() {
     if (first > horizon) continue;
     if (late()) { log("maywood time budget used; stopping"); break; }
     await sleep(2500);
-    await page.goto(it.href, { waitUntil: "domcontentloaded", timeout: 45000 });
-    await page.locator("h1").first().waitFor({ timeout: 15000 }).catch(() => {});
+    await go(it.href);
+    await page.getByText(/Register|Full|Waitlist|Dates/).first().waitFor({ timeout: 15000 }).catch(() => {});
+    await diag("maywood detail");
     if (await blocked()) { log("Maywood rate-limited; stopping early"); break; }
     log("maywood", code);
     const tab = page.getByRole("tab", { name: /Dates/ });
     if (await tab.count()) { await tab.first().click().catch(() => {}); await sleep(400); }
-    const main = await page.locator("main").innerText().catch(() => "");
-    const h1 = await page.locator("h1").first().innerText().catch(() => title);
+    const main = await page.locator("main").innerText({ timeout: 3000 }).catch(() => page.locator("body").innerText({ timeout: 3000 }).catch(() => ""));
+    const h1 = await page.locator("h1").first().innerText({ timeout: 3000 }).catch(() => title);
     const r = rangeOf(h1), g = gender(h1);
     const di = main.indexOf("Dates (");
     if (di >= 0) {
@@ -89,15 +98,18 @@ async function maywood() {
 // ---------- PlayByPoint clubs (Tennis Prime, Centercourt) ----------
 // Each program page lists "Upcoming sessions": date, time, coach (sometimes missing), then Open / Full / Closed.
 async function pbp(p, list, skip) {
-  await page.goto(list, { waitUntil: "networkidle", timeout: 60000 });
+  await go(list);
+  await page.locator('a[href*="/programs/"]').first().waitFor({ timeout: 20000 }).catch(() => {});
+  await diag(p + " list");
   const links = [...new Set(await page.$$eval('a[href*="/programs/"]', (as) => as.map((a) => a.href)))].filter((h) => !skip || !skip.test(h));
   let pages = 0;
   log(p, links.length, "program pages");
   for (const href of links) {
     if (late()) { log(p, "time budget used; stopping"); break; }
     await sleep(1500);
-    await page.goto(href, { waitUntil: "networkidle", timeout: 45000 });
-    await page.getByText(/Event Dates|Upcoming sessions/).first().waitFor({ timeout: 15000 }).catch(() => {});
+    await go(href);
+    await page.getByText(/Event Dates|Upcoming sessions|Pricing/).first().waitFor({ timeout: 15000 }).catch(() => {});
+    await diag(p + " program");
     const t = await page.locator("body").innerText();
     const i = t.search(/Event Dates|Upcoming sessions/); if (i < 0) continue;
     pages++;
@@ -119,10 +131,12 @@ async function wilmette() {
   for (const kw of ["316015", "316018", "316019", "316020"]) {
     if (late()) break;
     await sleep(1500);
-    await page.goto(`https://ilwilmetteweb.myvscloud.com/webtrac/web/search.html?Action=Start&module=AR&display=Detail&keyword=${kw}`, { waitUntil: "networkidle", timeout: 45000 });
+    await go(`https://ilwilmetteweb.myvscloud.com/webtrac/web/search.html?Action=Start&module=AR&display=Detail&keyword=${kw}`);
+    await sleep(2500);
     const sn = page.getByText("Search Now", { exact: true });
     if (await sn.count()) await sn.first().click().catch(() => {});
     await page.locator("table").first().waitFor({ state: "attached", timeout: 15000 }).catch(() => {});
+    await diag("wilmette");
     const rows = await page.$$eval("table tr", (trs) => trs.map((r) => [...r.cells].map((c) => c.textContent.replace(/\s+/g, " ").trim())));
     for (const c of rows) {
       if (c.length < 4) continue;
