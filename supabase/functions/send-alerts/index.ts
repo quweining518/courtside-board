@@ -1,4 +1,4 @@
-// Sends due booking-open alerts (phone push + optional email). Called every 5 minutes by pg_cron
+// Sends due booking-open alerts and "a spot opened" alerts (phone push + optional email). Called every 5 minutes by pg_cron
 // (see supabase/alerts-cron.sql). Secrets: VAPID_PRIVATE_KEY (Edge Function secret). Optional: BREVO_API_KEY, ALERT_FROM_EMAIL.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase. Never logs email addresses or keys.
 // Public on purpose (called by pg_cron without a token): it returns no data and only sends alerts that are already due.
@@ -26,9 +26,12 @@ Deno.serve(async () => {
   const now = new Date(), until = new Date(now.getTime() + 2 * 60e3).toISOString(), since = new Date(now.getTime() - 6 * 3600e3).toISOString();
   let due;
   // Claim due alerts in one step (sets sent_at), so two runs can't send the same alert twice.
-  try { due = await rest(`reminders?sent_at=is.null&fire_at=lte.${until}&fire_at=gte.${since}`,
+  // Spot alerts (key sp|...) are not time-based: their fire_at is when the class starts, so they're left out here.
+  try { due = await rest(`reminders?sent_at=is.null&key=not.like.sp%7C*&fire_at=lte.${until}&fire_at=gte.${since}`,
     { method: "PATCH", body: JSON.stringify({ sent_at: now.toISOString() }), headers: { Prefer: "return=representation" } }); }
   catch (e) { console.log(String(e)); return out({ ok: false, why: String(e) }); }
+  let spots = 0;
+  try { const sp = await spotOpen(rest, now); spots = sp.length; due.push(...sp); } catch (e) { console.log("spot check failed", String(e).slice(0, 160)); }
   if (!due.length) return out({ ok: true, due: 0, mailOn });
 
   const users = [...new Set(due.map((r: any) => r.user_id))];
@@ -55,5 +58,30 @@ Deno.serve(async () => {
     } else if (r.email_ok && mailOn && !emails[r.user_id]) { mailErr = "could not look up the user's email"; console.log(mailErr); }
   }
   console.log(`Sent ${pushed} push, ${mailed} email, removed ${gone} expired device(s).`);
-  return out({ ok: true, due: due.length, pushed, mailed, gone, mailOn, ...(mailErr ? { mailErr } : {}) });
+  return out({ ok: true, due: due.length, spots, pushed, mailed, gone, mailOn, ...(mailErr ? { mailErr } : {}) });
 });
+
+// "A spot opened" alerts. Keys: sp|<club>|<yyyy-mm-dd>|<HH:MM>[|<NTRP range>|<f/m>] (Maywood), sp|centercourt|...|<program slug>,
+// sp|tprime|<date>|<time>, sp|wilmette|sec|<section>. status.json is written by the spots job several times a day.
+// Fires only when every matching class in fresh data is bookable (di = drop-in open, op = spots open).
+async function spotOpen(rest: (p: string, o?: RequestInit) => Promise<any>, now: Date) {
+  const want = await rest(`reminders?select=id,key&sent_at=is.null&key=like.sp%7C*&fire_at=gt.${now.toISOString()}`);
+  if (!want.length) return [];
+  const r = await fetch(SITE + "status.json?t=" + now.getTime(), { headers: { "Cache-Control": "no-cache" } });
+  if (!r.ok) return [];
+  const J = await r.json(), fresh = (p: string) => J.ok?.[p] && J.prev?.[p] && now.getTime() - Date.parse(J.prev[p]) < 12 * 3600e3;
+  const open = (st: string) => st === "di" || st === "op";
+  const ids: string[] = [];
+  for (const w of want) {
+    const [, p, a, b, c, d] = String(w.key).split("|");
+    if (!fresh(p)) continue;
+    if (p === "wilmette") { if (a === "sec" && open(J.sec?.[b])) ids.push(w.id); continue; }
+    let C = (J.cls || []).filter((x: any) => x.p === p && x.date === a && x.t === b);
+    if (p === "maywood") { C = C.filter((x: any) => x.r === (c || "")); if (C.length > 1 && d) C = C.filter((x: any) => x.g === d); }
+    if (p === "centercourt" && c) C = C.filter((x: any) => String(x.u || "").endsWith("/" + c));
+    if (C.length && C.every((x: any) => open(x.st))) ids.push(w.id);
+  }
+  if (!ids.length) return [];
+  return await rest(`reminders?id=in.(${ids.join(",")})&sent_at=is.null`,
+    { method: "PATCH", body: JSON.stringify({ sent_at: now.toISOString() }), headers: { Prefer: "return=representation" } });
+}

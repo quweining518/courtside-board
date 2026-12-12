@@ -985,6 +985,7 @@ function clsSt(p,w,it,d){const o=it[7];
 function stTag(st,cal){if(!st||(cal&&st.from))return"";
  const t=st.k==="ns"?"Opens "+fd(st.on):STL[st.k]+(st.on&&!cal?" "+fd(st.on):st.from?" from "+fd(st.from):"");
  return` <span class="st st-${st.k}" title="${STT[st.k]}">${t}</span>`}
+const rk=s=>{const m=String(s).replace(/[–—]/g,"-").match(/(\d\.\d)(?:\s*-\s*(\d\.\d))?/);return m?(m[2]?m[1]+"-"+m[2]:m[1]):""},gk=s=>/\b(ladies|women'?s)\b/i.test(s)?"f":/\bmen'?s\b/i.test(s)?"m":"";
 const FULLK=new Set(["fu","lf","wl"]),isFull=st=>!!st&&FULLK.has(st.k);
 function rngNote(it){if(!it[6])return"";const a=it[6],r0=a[0],rl=a[a.length-1];if(a.length===1&&r0[0]===r0[1])return" ("+fd(ld(r0[0]))+" only)";const st=a.find(r=>ld(r[1])>=TODAY);if(!st)return"";return ld(st[0])>TODAY?" (from "+fd(ld(st[0]))+")":""}
 function secs(p,cl){const w=WK[p.id];
@@ -1105,7 +1106,28 @@ function zUTC(y,mo,d,h,mi,tz){let t=Date.UTC(y,mo-1,d,h,mi);for(let k=0;k<2;k++)
 const alKey=(b,d)=>"al|"+b+"|"+d;
 const bwOpen=(p,d,t)=>{const o=new Date(d);o.setDate(o.getDate()-p.bw.d);const[h,m]=(p.bw.at||t||"00:00").split(":").map(Number);o.setHours(h,m,0,0);return o};
 function alState(){if(!cur||cur.ev||!cur.p.bw)return"";return S.alerts.has(cur.b+"|*")?"week":S.alerts.has(cur.b+"|"+ymd(cur.day))?"once":""}
-function alBox(){if(!cur||cur.ev)return"";const p=cur.p;if(!p.bw)return`<div class="bkbox"><span class="ahint">Booking-open alerts are available for clubs that publish a booking window (like Tennis Prime and Penn).</span></div>`;
+// Spot alerts: for clubs the spots job reads, a full or waitlist-only class can alert you when a place opens.
+const SPC=new Set(["maywood","tprime","centercourt","wilmette"]);
+function spKey(){if(!cur||cur.ev||!SPC.has(cur.p.id))return"";const p=cur.p,it=cur.it;
+ if(p.id==="wilmette"){const m=/keyword=([\d-]+)/.exec(it[5]||"");return m?"sp|wilmette|sec|"+m[1]:""}
+ const k="sp|"+p.id+"|"+ymd(cur.day)+"|"+it[2];
+ return p.id==="maywood"?k+"|"+rk(it[4])+"|"+gk(it[4]):p.id==="centercourt"&&it[5]?k+"|"+it[5].split("/").pop():k}
+function spBox(){const k=spKey();if(!k)return"";const on=S.alerts.has(k);
+ if(on)return`<div class="bkbox on"><b>🔔 Spot alert on</b><span class="ahint" style="flex-basis:100%">We check the club's booking page several times a day and alert you if a place opens for ${fd(cur.day)}.</span><button class="chip" type="button" data-al="spoff">Turn off</button></div>`;
+ if(!isFull(clsSt(cur.p,WK[cur.p.id],cur.it,cur.day))||new Date(cur.day.getTime()+864e5)<new Date())return"";
+ return`<div class="bkbox"><b>🔔 Alert me if a spot opens</b><span class="ahint" style="flex-basis:100%">This class is full. We check the club's booking page several times a day and send a phone notification (and email, if on) when a place frees up. First come, first served.</span><button class="chip" type="button" data-al="sp">Alert me</button></div>`}
+async function setSp(m){if(!sb||!me){openAcct();amsg="Sign in to get spot alerts on your phone or by email.";acctUI();return}
+ const k=spKey(),box=document.getElementById("alBox");if(!k)return;
+ if(m==="spoff"){S.alerts.delete(k);persist();await sb.from("reminders").delete().eq("user_id",me.id).eq("key",k).is("sent_at",null);box.innerHTML=alBox();return}
+ const p=cur.p,w=WK[p.id],tz=TZ[p.r]||"America/New_York",[hh,mi]=cur.it[2].split(":").map(Number),d=cur.day;
+ const end=p.id==="wilmette"&&w.t?zUTC(...w.t.split("-").map(Number),23,0,tz):zUTC(d.getFullYear(),d.getMonth()+1,d.getDate(),hh,mi,tz);
+ box.innerHTML=`<div class="bkbox"><span class="ahint">Turning on the spot alert…</span></div>`;const pushOk=await ensurePush();pushWhy=pushOk?"":pushWhy;
+ const row={user_id:me.id,key:k,fire_at:end.toISOString(),title:"A spot opened: "+(SH[p.id]||p.o.split(",")[0]),body:`${cleanL(cur.it[4])}, ${p.id==="wilmette"?"winter session":DW[d.getDay()]+" "+fd(d)+" "+tRange(cur.it[2],cur.it[3])}. Book soon, spots go fast.`,url:cur.it[5]||p.reg||p.src,email_ok:S.emailAlerts!==false};
+ const{error}=await sb.from("reminders").upsert([row],{onConflict:"user_id,key,fire_at",ignoreDuplicates:true});
+ if(error){box.innerHTML=alBox()+`<p class="ahint">Couldn't save the alert. Try again later.</p>`;return}
+ S.alerts.add(k);persist();box.innerHTML=alBox()+`<p class="ahint">${pushOk?"You'll get a notification on this device"+(S.emailAlerts!==false?" and an email if email alerts are set up.":"."):""}</p>`}
+function alBox(){const sp=spBox();return sp+alBox0(sp)}
+function alBox0(sp){if(!cur||cur.ev)return"";const p=cur.p;if(!p.bw)return sp?"":`<div class="bkbox"><span class="ahint">Booking-open alerts are available for clubs that publish a booking window (like Tennis Prime and Penn).</span></div>`;
  const st=alState(),opens=bwOpen(p,cur.day,cur.it[2]),otm=tRange(p.bw.at||cur.it[2],0);const past=opens<new Date();
  const when=past?`Booking for this date opened ${DW[opens.getDay()]} ${fd(opens)}, so you can book it now. Alerts cover the coming weeks.`:`Booking for this class opens ${DW[opens.getDay()]} ${fd(opens)} at ${otm}.`;
  if(st)return`<div class="bkbox on"><b>🔔 Alert on</b> ${st==="week"?"for every week":"for "+fd(cur.day)}<span class="ahint" style="flex-basis:100%">${when} We'll alert you 15 min before.</span><button class="chip" type="button" data-al="off">Turn off</button></div>${pushHint()}`;
@@ -1234,14 +1256,14 @@ view.addEventListener("click",e=>{if(e.target.closest("[data-more]")){S.maxd="0"
  const s=e.target.closest("[data-s]");if(s){const id=s.dataset.s;S.saved.has(id)?S.saved.delete(id):S.saved.add(id);persist();v0()==="programs"?refresh():render()}});
 sheet.addEventListener("click",e=>{if(e.target===sheet||e.target.closest(".x"))return closeSheet();
  const bk=e.target.closest("[data-bk]");if(bk)return setBk(bk.dataset.bk);
- const al=e.target.closest("[data-al]");if(al)return setAl(al.dataset.al);
+ const al=e.target.closest("[data-al]");if(al)return /^sp/.test(al.dataset.al)?setSp(al.dataset.al):setAl(al.dataset.al);
  const ic=e.target.closest("[data-ics]");if(ic){const p=P.find(x=>x.id===ic.dataset.ics);if(p)dlIcs([p],"courtside-"+p.id);return}
  const s=e.target.closest("[data-s]");if(s){const id=s.dataset.s;S.saved.has(id)?S.saved.delete(id):S.saved.add(id);persist();const on=S.saved.has(id);s.setAttribute("aria-pressed",on);s.textContent=on?"Saved ✓":"☆ Save";render()}});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!sheet.hidden)closeSheet()});
 addEventListener("hashchange",()=>{render();scrollTo(0,0)});
 baseUI();render();
 // Live spots from the clubs' booking pages, refreshed several times a day by a GitHub job (status.json).
-function applySt(J){let n=0;const rk=s=>{const m=String(s).replace(/[–—]/g,"-").match(/(\d\.\d)(?:\s*-\s*(\d\.\d))?/);return m?(m[2]?m[1]+"-"+m[2]:m[1]):""},gk=s=>/\b(ladies|women'?s)\b/i.test(s)?"f":/\bmen'?s\b/i.test(s)?"m":"";
+function applySt(J){let n=0;
  for(const c of J.cls||[]){const w=WK[c.p];if(!w||!c.date||!c.t)continue;const day=ld(c.date),dw=String(day.getDay());
   const byU=c.u&&w.x.some(x=>x[5]===c.u);let C=w.x.filter(it=>it[1].includes(dw)&&it[2]===c.t&&(c.p!=="maywood"||rk(it[4])===c.r)&&(!byU||it[5]===c.u)&&inR(it,day));if(C.length>1)C=C.filter(it=>gk(it[4])===c.g);if(C.length!==1)continue;
   const it=C[0];it[7]=it[7]||{};(it[7].d=it[7].d||{})[c.date]=c.st;n++}
