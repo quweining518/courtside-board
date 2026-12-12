@@ -1,0 +1,17 @@
+{
+ "ck": "2026-12-12T18:57:27.708Z",
+ "ok": {
+  "wilmette": false,
+  "tprime": false,
+  "centercourt": false,
+  "maywood": true
+ },
+ "cls": [],
+ "sec": {},
+ "prev": {
+  "maywood": "2026-12-12T18:57:27.708Z",
+  "tprime": null,
+  "centercourt": null,
+  "wilmette": null
+ }
+}
