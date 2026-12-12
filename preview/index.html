@@ -390,6 +390,8 @@ header .sub{max-width:none;margin:2px 0 10px}
 .fch .fo.zero{opacity:.5}
 .fch .fq{display:inline-flex;gap:4px;margin:0 0 0 6px;align-items:center}
 .fch .fq button{font:600 14px var(--fs);color:var(--court);background:none;border:0;padding:6px 8px;min-height:42px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.hfn{margin:6px 0 0;font-size:13px;color:var(--mute)}
+.hfl{cursor:pointer}.hfl input{width:18px;height:18px;min-height:0;margin:0 6px 0 0;accent-color:var(--court)}
 .fend{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;border-top:1px solid #dbe5f4;padding-top:12px}
 .fu{display:flex;align-items:center;gap:10px;font-size:15px;flex:1 1 300px;cursor:pointer;min-height:42px}
 .fu input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--court);flex:none}
@@ -634,7 +636,7 @@ const P=[
  when:"Ages 21+. Cancel 48 hrs ahead for club credit. (551) 239-0258",why:"Pay-as-you-go with a true Advanced Beginner level. Book early, weekend slots fill.",src:"https://tennis-prime.com/pages/adult-tennis-lessons",st:"ok"},
 {id:"knoll",gw:[25.1, "37 min", "3h 23m", null, null],r:"nj",n:"Winter 2027 adult clinics",o:"The Knoll Indoor Tennis Club",where:"1130 Knoll Rd, Lake Hiawatha (Parsippany), NJ",c:[40.8924,-74.37863],type:"15–17 week session",lv:[1,4.5],len:"Jan 2–Apr 29, 2027; 15–17 weeks; 60 min (Advanced 90)",ppl:"About $35 per class",size:NL,price:"$525–$595 per session; Advanced $890",pn:525,
  cls:[["beg","Beginner: Thu 8–9pm $595, Sat 2:30–3:30pm $560"],["ab","Adv Beginner: Thu 6–7pm $595, Sat 1:30–2:30pm $560"],["ab","High Adv Beginner: Mon 7–8pm $525, Thu 7–8pm $595"],["int","Intermediate: Thu 7–8pm $595, Sat 1:30–2:30pm $560"],["adv","Advanced: Tue 7:30–9pm $890"]],
- when:"Fall clinics end Dec 12–17. Winter starts Jan 2–7; register in person at the club, first come first served. (973) 335-6200",why:"Cheapest per class in North Jersey, with two Advanced Beginner tiers.",src:"https://www.knolltennis.com/",st:"ok",ev:[["2027-01-02","2027-04-29","Knoll winter adult clinics"]]},
+ when:"Fall clinics end Dec 12–17. Winter starts Jan 2–7; register in person at the club, first come first served. On Dec 12 the club's site said some winter spots are still available (it doesn't say which classes). (973) 335-6200",why:"Cheapest per class in North Jersey, with two Advanced Beginner tiers.",src:"https://www.knolltennis.com/",st:"ok",ev:[["2027-01-02","2027-04-29","Knoll winter adult clinics"]]},
 {id:"strand",dy:"wd we",gw:[24.6, "34 min", "2h 40m", null, null],reg:"https://strandtennis.racquetdesk.net/login/index.html",regT:"Strand RacquetDesk login",r:"nj",n:"Rookies to Advanced clinics",o:"Strand Tennis Center",where:"40 Watchung Ave, Chatham, NJ",c:[40.73157,-74.38134],type:"Season, 10-pack or drop-in",lv:[1,4.5],len:"Winter: Dec 22, 2026–Mar 29, 2027; 60 or 90 min",ppl:"$41 (60 min) or $53 (90 min); drop-in $63",size:NL,price:"Season $533–$742; 10-pack $570, no expiry",pn:533,
  cls:[["beg","Rookies (new players): Tue and Fri 12pm, Thu 8am, Sat 1pm. Beginner 1.5–2.0: Mon 7:30am and 11am, Tue 12pm, Thu 7:30am and 7:30pm, Sat 1pm"],["beg ab","Strand 'Advanced Beginner' is 2.0–2.5: Mon 7:30 and 10am, Tue 9:30am and 6:30pm, Thu 9am, Fri 9am, 11am and 2pm, Sat 12pm"],["ab","Strand 'Intermediate' is 2.5–3.0: Mon 9:30am, 11am, 6:30pm and 8pm, Tue 10:30am, Wed 9am, Thu 9:30am and 8pm, Fri 1pm, Sat 10am, Sun 11am"],["int","High Intermediate 3.0–3.5: Mon 9:30am, Tue 7:30 and 9am, Wed 7:30 and 10:30am, Thu 10:30am, Fri 7:30 and 9am"],["adv","Advanced 3.5–4.0: cardio, drill and play, and a doubles strategy series, mornings and Tue/Wed/Thu evenings"]],
  when:"Winter season Dec 22, 2026–Mar 29, 2027 (Fri and Sun shorter). Strand's level names run lower than most clubs: their Intermediate is 2.5–3.0. Sign up through their RacquetDesk or call the club",why:"The most 2.5–3.0 times in North Jersey (their 'Intermediate'), and a 10-pack that never expires.",src:"https://strandtc.com/adult-tennis-clinics",st:"ok",ev:[["2026-12-22","2027-03-29","Strand winter clinic season"]]},
@@ -827,10 +829,10 @@ const WK={
 };
 const SH={"superduper-jc":"Super Duper NJ","asphalt-bpc":"Asphalt Green BPC","liahan":"Liahan Tennis","adv-rirc":"Roosevelt Island RC","adv-mprc":"Manhattan Plaza RC","court16-lic":"Court 16 LIC","court16-bk":"Court 16 Brooklyn","court16-fidi":"Court 16 FiDi","usta-ntc":"USTA National Tennis Center","sutton-east":"Sutton East / Vanderbilt","prospect-park":"Prospect Park TC","mccarren":"McCarren TC","protennislesson":"Protennislesson","cptc":"Central Park TC","sportime-ri":"SPORTIME Randall's","tiger":"Tiger Tennis","rb-tennis":"RB Tennis","penn":"Penn Tennis Center","goldman":"Goldman Tennis Center","nu-rec":"Northwestern Tennis","glenview":"Glenview Tennis Club","maywood":"Maywood Racquets","infinite":"Infinite Future","tprime":"Tennis Prime","knoll":"The Knoll","crestmont":"Crestmont","vdm":"Van der Meer","vdm-adv":"Van der Meer","newk":"Newcombe Ranch","firstserve":"First Serve","strand":"Strand"};
 const okDys=v=>["any","wd","we"].includes(v)||/^[0-6](,[0-6]){0,6}$/.test(v||"");
-const S={kw:"",tb:ls.get("cb.tb",[]),ty:ls.get("cb.ty",[]),sn:ls.get("cb.sn",[]),pmax:ls.get("cb.pmax","0"),unk:ls.get("cb.unk2",true),lvl:ls.get("cb.lvl","ab"),sort:ls.get("cb.sort","dist"),maxd:ls.get("cb.maxd2","25"),dys:ls.get("cb.dys","any"),cv:ls.get("cb.cv","all"),booked:new Set(ls.get("cb.booked",[])),alerts:new Set(ls.get("cb.alerts",[])),emailAlerts:ls.get("cb.emAl",true),saved:new Set(ls.get("cb.saved",[])),base:ls.get("cb.base",{k:"nu",name:BASES[0][1],lat:BASES[0][2],lon:BASES[0][3]})};
+const S={kw:"",tb:ls.get("cb.tb",[]),ty:ls.get("cb.ty",[]),sn:ls.get("cb.sn",[]),pmax:ls.get("cb.pmax","0"),unk:ls.get("cb.unk2",true),hf:ls.get("cb.hf",false),lvl:ls.get("cb.lvl","ab"),sort:ls.get("cb.sort","dist"),maxd:ls.get("cb.maxd2","25"),dys:ls.get("cb.dys","any"),cv:ls.get("cb.cv","all"),booked:new Set(ls.get("cb.booked",[])),alerts:new Set(ls.get("cb.alerts",[])),emailAlerts:ls.get("cb.emAl",true),saved:new Set(ls.get("cb.saved",[])),base:ls.get("cb.base",{k:"nu",name:BASES[0][1],lat:BASES[0][2],lon:BASES[0][3]})};
 if(!okLvS(S.lvl))S.lvl="ab";if(!okDys(S.dys))S.dys="any";if(!["all","sb","b"].includes(S.cv))S.cv="all";
 let dbRef=null,writing=Promise.resolve();
-function persist(){ls.set("cb.tb",S.tb);ls.set("cb.ty",S.ty);ls.set("cb.sn",S.sn);ls.set("cb.pmax",S.pmax);ls.set("cb.unk2",S.unk);ls.set("cb.lvl",S.lvl);ls.set("cb.sort",S.sort);ls.set("cb.maxd2",S.maxd);ls.set("cb.dys",S.dys);ls.set("cb.cv",S.cv);ls.set("cb.booked",[...S.booked]);ls.set("cb.alerts",[...S.alerts]);ls.set("cb.saved",[...S.saved]);ls.set("cb.base",S.base);
+function persist(){ls.set("cb.tb",S.tb);ls.set("cb.ty",S.ty);ls.set("cb.sn",S.sn);ls.set("cb.pmax",S.pmax);ls.set("cb.unk2",S.unk);ls.set("cb.hf",S.hf);ls.set("cb.lvl",S.lvl);ls.set("cb.sort",S.sort);ls.set("cb.maxd2",S.maxd);ls.set("cb.dys",S.dys);ls.set("cb.cv",S.cv);ls.set("cb.booked",[...S.booked]);ls.set("cb.alerts",[...S.alerts]);ls.set("cb.saved",[...S.saved]);ls.set("cb.base",S.base);
  if(dbRef){const d={lvl:S.lvl,sort:S.sort,maxd:S.maxd,dys:S.dys,cv:S.cv,booked:[...S.booked],alerts:[...S.alerts],saved:[...S.saved],base:S.base};writing=writing.then(()=>dbRef.set(d)).catch(()=>{})}}
 function hav(a,b,c,d){const r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b),h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*3958.8*Math.asin(Math.sqrt(h))}
 const mins=t=>{if(!t)return Infinity;const h=/(\d+)\s*h/.exec(t),m=/(\d+)\s*min/.exec(t),m2=/h\s*(\d+)m/.exec(t);return(h?+h[1]*60:0)+(m?+m[1]:m2?+m2[1]:0)};
@@ -942,6 +944,7 @@ ${grp("ty","Type",TYL.map(([v,l])=>opt("ty",v,l,S.ty.includes(v))).join(""),S.ty
 ${grp("sn","Season",SNL.map(([v,l])=>opt("sn",v,l,S.sn.includes(v))).join(""),S.sn.length)}
 ${grp("pm","Price a lesson",PML.map(([v,l])=>opt("pm",v,l,S.pmax===v,"radio")).join(""),S.pmax!=="0"?1:0)}
 <div class="fend"><label class="fu"><input type="checkbox" data-f="unk"${S.unk?" checked":""}><span>Include programs that don't publish their days, times or price</span></label>
+<label class="fu"><input type="checkbox" data-f="hf"${S.hf?" checked":""}><span>Hide full and waitlist-only class times</span></label>
 <button class="chip" type="button" data-freset>Reset filters</button></div>
 </div></details></aside>`}
 let fOpen=new Set(),fpOpen=false;
@@ -982,16 +985,17 @@ function clsSt(p,w,it,d){const o=it[7];
 function stTag(st,cal){if(!st||(cal&&st.from))return"";
  const t=st.k==="ns"?"Opens "+fd(st.on):STL[st.k]+(st.on&&!cal?" "+fd(st.on):st.from?" from "+fd(st.from):"");
  return` <span class="st st-${st.k}" title="${STT[st.k]}">${t}</span>`}
+const FULLK=new Set(["fu","lf","wl"]),isFull=st=>!!st&&FULLK.has(st.k);
 function rngNote(it){if(!it[6])return"";const a=it[6],r0=a[0],rl=a[a.length-1];if(a.length===1&&r0[0]===r0[1])return" ("+fd(ld(r0[0]))+" only)";const st=a.find(r=>ld(r[1])>=TODAY);if(!st)return"";return ld(st[0])>TODAY?" (from "+fd(ld(st[0]))+")":""}
 function secs(p,cl){const w=WK[p.id];
  if(!w)return cl.length?`<details class="secs"><summary>${cl.length} class option${cl.length===1?"":"s"}${S.lvl!=="any"?" for your level":""}</summary><ul class="cls">${cl.map(c=>`<li>${esc(c[1])}</li>`).join("")}</ul></details>`:"";
- const dw=dwFrom(S.dys),rows=[];
+ const dw=dwFrom(S.dys),rows=[];let hid=0;
  w.x.forEach((it,i)=>{if(!lvOk(it[0]))return;if(S.tb.length&&!S.tb.includes(tbOfH(+it[2].slice(0,2))))return;
-  for(const c of it[1]){const d=+c;if(dw.length&&!dw.includes(d))continue;rows.push({it,i,d,nx:itNext(w,it,d)})}});
- if(!rows.length)return"";
+  for(const c of it[1]){const d=+c;if(dw.length&&!dw.includes(d))continue;const nx=itNext(w,it,d);if(S.hf&&nx&&isFull(clsSt(p,w,it,nx))&&!bkState(bkKey(p,c,it[2],it[4]),nx)){hid++;continue}rows.push({it,i,d,nx})}});
+ if(!rows.length)return hid?`<p class="hfn">${hid} full class time${hid===1?"":"s"} hidden</p>`:"";
  rows.sort((a,b)=>((a.d+6)%7)-((b.d+6)%7)||a.it[2].localeCompare(b.it[2]));
  const span=w.f&&w.t?`${fd(ld(w.f))}–${fd(ld(w.t))}`:w.t?"until "+fd(ld(w.t)):"weekly";
- return`<details class="secs"><summary>${rows.length} class time${rows.length===1?"":"s"}${S.lvl!=="any"?" for your level":""}, ${esc(span)}${w.ck?`<span class="stck">. Spots as of ${fd(ld(w.ck))}</span>`:""}</summary><table class="sect"><thead><tr><th>Day</th><th>Time</th><th>Class</th><th><span class="sr">Book or save</span></th></tr></thead><tbody>${rows.map(r=>{const lab=cleanL(r.it[4]),stt=r.nx?stTag(clsSt(p,w,r.it,r.nx)):"";
+ return`<details class="secs"><summary>${rows.length} class time${rows.length===1?"":"s"}${S.lvl!=="any"?" for your level":""}, ${esc(span)}${w.ck?`<span class="stck">. Spots as of ${fd(ld(w.ck))}</span>`:""}${hid?`<span class="stck">, ${hid} full hidden</span>`:""}</summary><table class="sect"><thead><tr><th>Day</th><th>Time</th><th>Class</th><th><span class="sr">Book or save</span></th></tr></thead><tbody>${rows.map(r=>{const lab=cleanL(r.it[4]),stt=r.nx?stTag(clsSt(p,w,r.it,r.nx)):"";
   const bu=r.it[5]||p.reg||p.src;return`<tr><td class="nw">${DW[r.d]}</td><td class="nw">${tRange(r.it[2],r.it[3])}</td><td>${esc(lab)}${r.it[6]?`<span class="rn">${esc(rngNote(r.it))}</span>`:""}${stt}</td><td class="nw">${r.nx?`<a class="sec-b" href="${esc(bu)}" target="_blank" rel="noopener" title="${r.it[5]?"Opens this exact class on the club's booking site":"Opens the club's booking page"}">Book ↗</a>${S.saved.has(p.id)?"":` <button class="sec-b" type="button" data-s="${p.id}">☆ Save</button>`}`:`<span class="wl">Ended</span>`}</td></tr>`}).join("")}</tbody></table></details>`}
 
 const cxShort=c=>{const h=/(\d+)[ -]?(?:hrs?|hours?)/i.exec(c);return /no credits or refunds/i.test(c)?"No refunds":h?"Cancel "+h[1]+" hrs ahead":"Cancel policy in details"};
@@ -1050,7 +1054,7 @@ function calItems(day){const dw=String(day.getDay()),out=[];
  const keep=(p,bk,lvPass)=>S.cv==="b"?!!bk:bk?true:isTrip(p)?S.saved.has(p.id):S.saved.has(p.id)?lvPass:S.cv==="sb"?false:lvPass&&okDist(p);
  for(const p of P){const w=WK[p.id];
   if(w&&(!w.f||ld(w.f)<=day)&&(!w.t||day<=ld(w.t)))w.x.forEach((it,i)=>{if(!it[1].includes(dw)||!inR(it,day))return;const b=bkKey(p,dw,it[2],it[4]),bk=bkState(b,day);
-   if(keep(p,bk,lvOk(it[0])))out.push({p,i,t:it[2],d:it[3],l:cleanL(it[4]),k:"cls",b,bk,st:clsSt(p,w,it,day)})});
+   const st=clsSt(p,w,it,day);if(S.hf&&!bk&&isFull(st))return;if(keep(p,bk,lvOk(it[0])))out.push({p,i,t:it[2],d:it[3],l:cleanL(it[4]),k:"cls",b,bk,st})});
   (p.ev||[]).forEach((e,i)=>{const a=ld(e[0]),en=e[1]?ld(e[1]):a,span=(en-a)/864e5,b=p.id+"|ev|"+e[0],bk=S.booked.has(b)?"ev":"";
    const k=span<=4?(day>=a&&day<=en?(span===0?"dl":"camp"):""):(sameD(day,a)?"start":"");
    if(k&&keep(p,bk,okLvl(p)))out.push({p,e:i,l:e[2]||p.n,k,b,bk})})}
@@ -1064,7 +1068,7 @@ function calendar(){const mon=new Date(TODAY);mon.setDate(mon.getDate()-((mon.ge
  const cols=ds.map(d=>{const it=calItems(d),td=sameD(d,TODAY);
   return`<section class="dcol${td?" today":""}" aria-label="${DW[d.getDay()]} ${fd(d)}"><h3><span>${DW[d.getDay()]} ${d.getDate()}</span>${td?"<small>Today</small>":""}</h3>${it.length?it.map(x=>{const di=dist(x.p);
    return`<button style="--cc:${clubCol(x.p)}" class="ci ci-${x.k}${x.bk?" ci-bk":""}" type="button" data-o="${x.p.id}" data-i="${x.i??""}" data-e="${x.e??""}" data-d="${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}"><span class="tm">${x.t?tRange(x.t,x.d):x.k==="dl"?"Deadline":x.k==="start"?"Session starts":"All day"}</span><b>${esc(SH[x.p.id]||x.p.o.split(/[,(]/)[0].trim())}</b><span class="lb">${esc(x.l)}</span>${stTag(x.st,1)}${x.bk?`<span class="bkd">Booked ✓</span>`:""}${di!=null?`<small>${fmtMi(di)} mi${S.saved.has(x.p.id)?" · Saved":""}</small>`:""}</button>`}).join(""):`<p class="none">No classes</p>`}</section>`}).join("");
- return`<div class="wkbar"><h2>${lab}</h2><button class="chip" type="button" data-w="-1" aria-label="Previous week">‹ Prev</button><button class="chip" type="button" data-w="0">This week</button><button class="chip" type="button" data-w="1" aria-label="Next week">Next ›</button><label class="cvl"><span>Show</span><select id="cv"><option value="all"${S.cv==="all"?" selected":""}>All classes</option><option value="sb"${S.cv==="sb"?" selected":""}>Saved and booked</option><option value="b"${S.cv==="b"?" selected":""}>Only booked</option></select></label></div>
+ return`<div class="wkbar"><h2>${lab}</h2><button class="chip" type="button" data-w="-1" aria-label="Previous week">‹ Prev</button><button class="chip" type="button" data-w="0">This week</button><button class="chip" type="button" data-w="1" aria-label="Next week">Next ›</button><label class="cvl"><span>Show</span><select id="cv"><option value="all"${S.cv==="all"?" selected":""}>All classes</option><option value="sb"${S.cv==="sb"?" selected":""}>Saved and booked</option><option value="b"${S.cv==="b"?" selected":""}>Only booked</option></select></label><label class="cvl hfl"><input type="checkbox" data-f="hf"${S.hf?" checked":""}><span>Hide full</span></label></div>
 <details class="about"><summary>About these times</summary><p class="note">${S.cv==="b"?"Only classes you marked as booked, whatever the filters above. ":S.cv==="sb"?"Classes from programs you saved, plus anything you booked. ":""}${S.cv==="b"?"":`Classes for your level within ${S.maxd==="0"?"any distance":S.maxd+" mi"} of ${esc(S.base.name||"your location")}, shown only inside each club's published session dates. `} Holidays aren't marked, so check closures with the club. <b>Drop-in open</b> means you can still book that date on its own, <b>Spots open</b> means the session has room, <b>Waitlist</b> means it's full but you can join the waitlist, and <b>Full</b> means no spots. Spots change quickly, so they're checked daily and the club's booking page has the final word. Tap any class for details, travel and the sign-up link.${noT?` ${noT} more program${noT===1?"":"s"} don't publish class times, so they're only in <a href="#programs">Explore</a>.`:""}</p></details>
 <div class="week" style="--n:${ds.length}">${cols}</div>${S.cv!=="all"&&!ds.some(d=>calItems(d).length)?`<div class="empty">${S.cv==="b"?"Nothing booked this week. Tap a class and choose Booked.":"Nothing saved or booked this week."}</div>`:""}`}
 function openSheet(btn){const p=P.find(x=>x.id===btn.dataset.o);if(!p)return;lastFocus=btn;
@@ -1207,6 +1211,7 @@ view.addEventListener("change",e=>{const t=e.target;if(t.id==="csort"){CS.sort=t
  if(t.id==="so2"){S.sort=t.value;persist();v0()==="programs"?refresh():render();return}
  const f=t.dataset.f;if(!f)return;
  if(f==="lvl"){S.lvl=lvTog(t.value,t.checked);persist();render();return}
+ if(f==="hf"){S.hf=t.checked;persist();render();return}
  if(f==="unk")S.unk=t.checked;else if(f==="pm")S.pmax=t.value;
  else if(f==="dw"){const a=dwFrom(S.dys).filter(x=>x!==+t.value);if(t.checked)a.push(+t.value);S.dys=dwTo(a)}
  else{const a=S[f].filter(x=>x!==t.value);if(t.checked)a.push(t.value);S[f]=a}
@@ -1219,7 +1224,7 @@ view.addEventListener("click",e=>{if(e.target.closest("[data-more]")){S.maxd="0"
  const cg=e.target.closest("[data-cg]");if(cg){const k=cg.dataset.cg;S.booked.has(k)?S.booked.delete(k):S.booked.add(k);persist();const y=window.scrollY;render();window.scrollTo(0,y);return}
  if(e.target.closest("[data-unk]")){S.unk=true;persist();refresh();return}
  const dq=e.target.closest("[data-dq]");if(dq){S.dys=dq.dataset.dq||"any";persist();refresh();return}
- if(e.target.closest("[data-freset]")){S.dys="any";S.tb=[];S.ty=[];S.sn=[];S.pmax="0";S.kw="";S.unk=true;persist();const k=document.getElementById("kw");if(k)k.value="";refresh();return}
+ if(e.target.closest("[data-freset]")){S.dys="any";S.tb=[];S.ty=[];S.sn=[];S.pmax="0";S.kw="";S.unk=true;S.hf=false;persist();const k=document.getElementById("kw");if(k)k.value="";refresh();return}
  const rm=e.target.closest("[data-rm]");if(rm){const[f,v]=rm.dataset.rm.split("|");if(f==="kw"){S.kw="";const k=document.getElementById("kw");if(k)k.value=""}else if(f==="pm")S.pmax="0";else if(f==="dw")S.dys=dwTo(dwFrom(S.dys).filter(x=>x!==+v));else S[f]=S[f].filter(x=>x!==v);persist();refresh();return}
  const w=e.target.closest("[data-w]");if(w){wkOff=w.dataset.w==="0"?0:wkOff+ +w.dataset.w;render();return}
  const ic=e.target.closest("[data-ics]");if(ic){const p=P.find(x=>x.id===ic.dataset.ics);if(p)dlIcs([p],"courtside-"+p.id);return}
