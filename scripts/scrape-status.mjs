@@ -25,13 +25,18 @@ const gender = (s) => (/\b(ladies|women'?s)\b/i.test(s) ? "f" : /\bmen'?s\b/i.te
 const out = { ck: new Date().toISOString(), ok: {}, cls: [], sec: {} };
 const browser = await chromium.launch();
 const page = await browser.newPage({ userAgent: "Mozilla/5.0 (compatible; CourtsideBoard/1.0; daily class-availability check)" });
-const blocked = async () => /Error 1015|rate limited|Access denied|Attention Required/i.test(await page.title() + " " + (await page.locator("body").innerText().catch(() => "")).slice(0, 400));
+page.setDefaultTimeout(15000);
+// Time budget per club, so one slow or blocked site can't use up the whole job.
+let until = 0; const budget = (min) => { until = Date.now() + min * 60e3; }; const late = () => Date.now() > until;
+const T0 = Date.now(), log = (...a) => console.log(`[${Math.round((Date.now() - T0) / 1000)}s]`, ...a);
+const blocked = async () => /Error 1015|rate limited|Access denied|Attention Required|Just a moment|Verify you are human/i.test(await page.title() + " " + (await page.locator("body").innerText().catch(() => "")).slice(0, 400));
 
 // ---------- Maywood Racquets Club (CourtReserve) ----------
 async function maywood() {
   const horizon = new Date(nyToday().getTime() + 21 * 864e5);
   await page.goto("https://book.maywoodracquetsclub.com/Online/Public/EmbedCode/8892/58528", { waitUntil: "networkidle", timeout: 60000 });
   if (await blocked()) throw new Error("Maywood list blocked");
+  log("maywood list loaded");
   const list = await page.evaluate(() => {
     const out = [];
     document.querySelectorAll("a").forEach((a) => {
@@ -51,10 +56,12 @@ async function maywood() {
     const dm = it.text.match(/[A-Z][a-z]{2}, ([A-Z][a-z]{2}) (\d{1,2})/); if (!dm) continue;
     const m0 = MON[dm[1].toUpperCase()], d0 = +dm[2], first = new Date(yearFor(m0, d0), m0 - 1, d0);
     if (first > horizon) continue;
+    if (late()) { log("maywood time budget used; stopping"); break; }
     await sleep(2500);
     await page.goto(it.href, { waitUntil: "domcontentloaded", timeout: 45000 });
     await page.locator("h1").first().waitFor({ timeout: 15000 }).catch(() => {});
-    if (await blocked()) { console.log("Maywood rate-limited; stopping early"); break; }
+    if (await blocked()) { log("Maywood rate-limited; stopping early"); break; }
+    log("maywood", code);
     const tab = page.getByRole("tab", { name: /Dates/ });
     if (await tab.count()) { await tab.first().click().catch(() => {}); await sleep(400); }
     const main = await page.locator("main").innerText().catch(() => "");
@@ -85,7 +92,9 @@ async function pbp(p, list, skip) {
   await page.goto(list, { waitUntil: "networkidle", timeout: 60000 });
   const links = [...new Set(await page.$$eval('a[href*="/programs/"]', (as) => as.map((a) => a.href)))].filter((h) => !skip || !skip.test(h));
   let pages = 0;
+  log(p, links.length, "program pages");
   for (const href of links) {
+    if (late()) { log(p, "time budget used; stopping"); break; }
     await sleep(1500);
     await page.goto(href, { waitUntil: "networkidle", timeout: 45000 });
     await page.getByText(/Event Dates|Upcoming sessions/).first().waitFor({ timeout: 15000 }).catch(() => {});
@@ -108,6 +117,7 @@ const centercourt = () => pbp("centercourt", "https://centercourtchatham.playbyp
 // ---------- Wilmette Park District (WebTrac) ----------
 async function wilmette() {
   for (const kw of ["316015", "316018", "316019", "316020"]) {
+    if (late()) break;
     await sleep(1500);
     await page.goto(`https://ilwilmetteweb.myvscloud.com/webtrac/web/search.html?Action=Start&module=AR&display=Detail&keyword=${kw}`, { waitUntil: "networkidle", timeout: 45000 });
     const sn = page.getByText("Search Now", { exact: true });
@@ -124,8 +134,10 @@ async function wilmette() {
   out.ok.wilmette = Object.keys(out.sec).length > 0;
 }
 
-for (const [name, fn] of [["maywood", maywood], ["tprime", tprime], ["centercourt", centercourt], ["wilmette", wilmette]]) {
-  try { await fn(); } catch (e) { out.ok[name] = false; console.log(name, "failed:", String(e).slice(0, 200)); }
+for (const [name, fn, min] of [["wilmette", wilmette, 3], ["tprime", tprime, 3], ["centercourt", centercourt, 4], ["maywood", maywood, 7]]) {
+  budget(min); log("start", name);
+  try { await fn(); } catch (e) { out.ok[name] = false; log(name, "failed:", String(e).slice(0, 200)); }
+  log("done", name, out.ok[name]);
 }
 await browser.close();
 
