@@ -1,17 +1,28 @@
 {
- "ck": "2026-12-12T18:57:27.708Z",
+ "ck": "2026-12-12T19:08:59.927Z",
  "ok": {
-  "wilmette": false,
+  "wilmette": true,
   "tprime": false,
   "centercourt": false,
   "maywood": true
  },
  "cls": [],
- "sec": {},
+ "sec": {
+  "316018-04": "wl",
+  "316018-06": "wl",
+  "316018-07": "wl",
+  "316018-08": "wl",
+  "316018-11": "wl",
+  "316020-02": "op",
+  "316020-03": "wl",
+  "316020-09": "op",
+  "316020-10": "wl",
+  "316020-11": "wl"
+ },
  "prev": {
-  "maywood": "2026-12-12T18:57:27.708Z",
-  "tprime": null,
-  "centercourt": null,
-  "wilmette": null
+  "maywood": "2026-12-12T19:08:59.927Z",
+  "tprime": "2026-12-12T18:57:27.708Z",
+  "centercourt": "2026-12-12T18:57:27.708Z",
+  "wilmette": "2026-12-12T19:08:59.927Z"
  }
 }
