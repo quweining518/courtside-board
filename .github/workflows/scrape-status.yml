@@ -1,4 +1,4 @@
-# Reads live class spots (open / waitlist / full) from Maywood, Tennis Prime and Wilmette
+# Reads live class spots (open / waitlist / full) from Maywood, Tennis Prime, Centercourt and Wilmette
 # booking pages with a headless browser and commits status.json, which the app reads on load.
 name: Refresh class spots
 on:

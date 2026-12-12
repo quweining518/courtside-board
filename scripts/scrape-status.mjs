@@ -1,7 +1,7 @@
 // Reads live class spots from the clubs' own booking systems and writes status.json at the repo root.
 // Runs in GitHub Actions (see .github/workflows/scrape-status.yml) with a real headless browser.
 // Polite by design: one page at a time, a pause between pages, stop on a rate-limit page.
-// Output: { ck, ok: {maywood,tprime,wilmette}, cls: [{p, date, t, r, g, st, title}], sec: {"316018-04": "wl", ...} }
+// Output: { ck, ok: {maywood,tprime,centercourt,wilmette}, cls: [{p, date, t, r, g, st, title?, u?}], sec: {"316018-04": "wl", ...} }
 // st codes match the app: di drop-in open, op spots open, wl waitlist, fu full.
 import { chromium } from "playwright";
 import { writeFileSync, readFileSync, existsSync } from "node:fs";
@@ -79,26 +79,31 @@ async function maywood() {
   out.ok.maywood = true;
 }
 
-// ---------- Tennis Prime (PlayByPoint) ----------
-async function tprime() {
-  await page.goto("https://fortlee.playbypoint.com/programs?facility_id=571&category=Adult+Clinics&search=&view=grid", { waitUntil: "networkidle", timeout: 60000 });
-  const links = [...new Set(await page.$$eval('a[href*="/programs/"]', (as) => as.map((a) => a.href)))];
+// ---------- PlayByPoint clubs (Tennis Prime, Centercourt) ----------
+// Each program page lists "Upcoming sessions": date, time, coach (sometimes missing), then Open / Full / Closed.
+async function pbp(p, list, skip) {
+  await page.goto(list, { waitUntil: "networkidle", timeout: 60000 });
+  const links = [...new Set(await page.$$eval('a[href*="/programs/"]', (as) => as.map((a) => a.href)))].filter((h) => !skip || !skip.test(h));
+  let pages = 0;
   for (const href of links) {
     await sleep(1500);
     await page.goto(href, { waitUntil: "networkidle", timeout: 45000 });
     await page.getByText(/Event Dates|Upcoming sessions/).first().waitFor({ timeout: 15000 }).catch(() => {});
     const t = await page.locator("body").innerText();
-    const name = (t.match(/Club\n+(.+)\n/) || [])[1] || "";
     const i = t.search(/Event Dates|Upcoming sessions/); if (i < 0) continue;
-    const re = /[A-Z][a-z]{2}, ([A-Z][a-z]{2}) (\d{1,2})\s*\n\s*(\d{1,2}:\d{2} [AP]M) - [^\n]+\n[^\n]*\n\s*(Full|Open)/gi;
+    pages++;
+    const re = /[A-Z][a-z]{2}, ([A-Z][a-z]{2}) (\d{1,2})\s*\n\s*(\d{1,2}:\d{2} [AP]M) - [^\n]+\n(?:(?!Open|Full|Closed)[^\n]*\n)?\s*(Full|Open|Closed)/g;
     let m; const sl = t.slice(i);
     while ((m = re.exec(sl))) {
+      if (m[4] === "Closed") continue;
       const mo = MON[m[1].toUpperCase()], dd = +m[2];
-      out.cls.push({ p: "tprime", date: iso(yearFor(mo, dd), mo, dd), t: hhmm(m[3]), r: "", g: "", st: /full/i.test(m[4]) ? "fu" : "di", title: name });
+      out.cls.push({ p, date: iso(yearFor(mo, dd), mo, dd), t: hhmm(m[3]), r: "", g: "", st: m[4] === "Full" ? "fu" : "di", u: href.split("?")[0] });
     }
   }
-  out.ok.tprime = true;
+  out.ok[p] = pages > 0;
 }
+const tprime = () => pbp("tprime", "https://fortlee.playbypoint.com/programs?facility_id=571&category=Adult+Clinics&search=&view=grid");
+const centercourt = () => pbp("centercourt", "https://centercourtchatham.playbypoint.com/programs?facility_id=1213&category=Adult+Clinics&search=&view=grid", /4-0|4-5|5-0|master-class/);
 
 // ---------- Wilmette Park District (WebTrac) ----------
 async function wilmette() {
@@ -119,7 +124,7 @@ async function wilmette() {
   out.ok.wilmette = Object.keys(out.sec).length > 0;
 }
 
-for (const [name, fn] of [["maywood", maywood], ["tprime", tprime], ["wilmette", wilmette]]) {
+for (const [name, fn] of [["maywood", maywood], ["tprime", tprime], ["centercourt", centercourt], ["wilmette", wilmette]]) {
   try { await fn(); } catch (e) { out.ok[name] = false; console.log(name, "failed:", String(e).slice(0, 200)); }
 }
 await browser.close();
@@ -128,13 +133,13 @@ await browser.close();
 if (existsSync(OUT)) {
   try {
     const prev = JSON.parse(readFileSync(OUT, "utf8"));
-    for (const p of ["maywood", "tprime"]) if (!out.ok[p]) out.cls.push(...(prev.cls || []).filter((x) => x.p === p));
+    for (const p of ["maywood", "tprime", "centercourt"]) if (!out.ok[p]) out.cls.push(...(prev.cls || []).filter((x) => x.p === p));
     if (!out.ok.wilmette) out.sec = prev.sec || {};
     out.prev = { ...(prev.prev || {}) };
-    for (const p of ["maywood", "tprime", "wilmette"]) out.prev[p] = out.ok[p] ? out.ck : (prev.prev || {})[p] || prev.ck;
+    for (const p of ["maywood", "tprime", "centercourt", "wilmette"]) out.prev[p] = out.ok[p] ? out.ck : (prev.prev || {})[p] || prev.ck;
   } catch { /* first run */ }
-} else out.prev = Object.fromEntries(["maywood", "tprime", "wilmette"].map((p) => [p, out.ok[p] ? out.ck : null]));
+} else out.prev = Object.fromEntries(["maywood", "tprime", "centercourt", "wilmette"].map((p) => [p, out.ok[p] ? out.ck : null]));
 
 out.cls.sort((a, b) => (a.p + a.date + a.t).localeCompare(b.p + b.date + b.t));
 writeFileSync(OUT, JSON.stringify(out, null, 1) + "\n");
-console.log(`maywood ${out.ok.maywood} tprime ${out.ok.tprime} wilmette ${out.ok.wilmette}; ${out.cls.length} dated classes, ${Object.keys(out.sec).length} sections`);
+console.log(`maywood ${out.ok.maywood} tprime ${out.ok.tprime} centercourt ${out.ok.centercourt} wilmette ${out.ok.wilmette}; ${out.cls.length} dated classes, ${Object.keys(out.sec).length} sections`);
