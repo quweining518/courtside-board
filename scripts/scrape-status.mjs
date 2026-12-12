@@ -137,6 +137,7 @@ async function wilmette() {
     if (await sn.count()) await sn.first().click().catch(() => {});
     await page.locator("table").first().waitFor({ state: "attached", timeout: 15000 }).catch(() => {});
     await diag("wilmette");
+    if (await blocked()) { log("wilmette blocked for", kw); continue; }
     const rows = await page.$$eval("table tr", (trs) => trs.map((r) => [...r.cells].map((c) => c.textContent.replace(/\s+/g, " ").trim())));
     for (const c of rows) {
       if (c.length < 4) continue;
@@ -148,7 +149,11 @@ async function wilmette() {
   out.ok.wilmette = Object.keys(out.sec).length > 0;
 }
 
-for (const [name, fn, min] of [["wilmette", wilmette, 3], ["tprime", tprime, 3], ["centercourt", centercourt, 4], ["maywood", maywood, 7]]) {
+// From GitHub's machines, PlayByPoint (Tennis Prime, Centercourt) shows a Cloudflare bot check and CourtReserve (Maywood)
+// answers 403 on class pages (Dec 12). We don't try to get around those checks: by default this job reads only Wilmette,
+// and the daily refresh (run in a normal browser) writes the other clubs into status.json, which this job keeps.
+const CLUBS = (process.env.CLUBS || "wilmette").split(",");
+for (const [name, fn, min] of [["wilmette", wilmette, 3], ["tprime", tprime, 3], ["centercourt", centercourt, 4], ["maywood", maywood, 7]].filter((x) => CLUBS.includes(x[0]))) {
   budget(min); log("start", name);
   try { await fn(); } catch (e) { out.ok[name] = false; log(name, "failed:", String(e).slice(0, 200)); }
   log("done", name, out.ok[name]);
@@ -160,9 +165,12 @@ if (existsSync(OUT)) {
   try {
     const prev = JSON.parse(readFileSync(OUT, "utf8"));
     for (const p of ["maywood", "tprime", "centercourt"]) if (!out.ok[p]) out.cls.push(...(prev.cls || []).filter((x) => x.p === p));
-    if (!out.ok.wilmette) out.sec = prev.sec || {};
+    out.sec = out.ok.wilmette ? { ...(prev.sec || {}), ...out.sec } : prev.sec || {}; // a blocked search keeps its old marks
     out.prev = { ...(prev.prev || {}) };
-    for (const p of ["maywood", "tprime", "centercourt", "wilmette"]) out.prev[p] = out.ok[p] ? out.ck : (prev.prev || {})[p] || prev.ck;
+    for (const p of ["maywood", "tprime", "centercourt", "wilmette"]) {
+      out.prev[p] = out.ok[p] ? out.ck : (prev.prev || {})[p] || null;
+      if (!CLUBS.includes(p)) out.ok[p] = !!(prev.ok || {})[p]; // not read here: keep what the daily refresh wrote
+    }
   } catch { /* first run */ }
 } else out.prev = Object.fromEntries(["maywood", "tprime", "centercourt", "wilmette"].map((p) => [p, out.ok[p] ? out.ck : null]));
 
