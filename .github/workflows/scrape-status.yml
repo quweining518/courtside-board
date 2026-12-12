@@ -1,0 +1,36 @@
+# Reads live class spots (open / waitlist / full) from Maywood, Tennis Prime and Wilmette
+# booking pages with a headless browser and commits status.json, which the app reads on load.
+name: Refresh class spots
+on:
+  schedule:
+    - cron: "23 1,11,15,19,23 * * *"   # about 8 PM, 6 AM, 10 AM, 2 PM, 6 PM New York time
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: scrape-status
+  cancel-in-progress: false
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser
+        run: |
+          cd scripts
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+      - name: Read booking pages
+        run: node scripts/scrape-status.mjs
+      - name: Save if changed
+        run: |
+          git config user.name "courtside-bot"
+          git config user.email "courtside-bot@users.noreply.github.com"
+          git add status.json
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -m "Class spots refresh"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done

@@ -1233,6 +1233,15 @@ sheet.addEventListener("click",e=>{if(e.target===sheet||e.target.closest(".x"))r
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!sheet.hidden)closeSheet()});
 addEventListener("hashchange",()=>{render();scrollTo(0,0)});
 baseUI();render();
+// Live spots from the clubs' booking pages, refreshed several times a day by a GitHub job (status.json).
+function applySt(J){let n=0;const rk=s=>{const m=String(s).replace(/[–—]/g,"-").match(/(\d\.\d)(?:\s*-\s*(\d\.\d))?/);return m?(m[2]?m[1]+"-"+m[2]:m[1]):""},gk=s=>/\b(ladies|women'?s)\b/i.test(s)?"f":/\bmen'?s\b/i.test(s)?"m":"";
+ for(const c of J.cls||[]){const w=WK[c.p];if(!w||!c.date||!c.t)continue;const day=ld(c.date),dw=String(day.getDay());
+  let C=w.x.filter(it=>it[1].includes(dw)&&it[2]===c.t&&(c.p!=="maywood"||rk(it[4])===c.r)&&inR(it,day));if(C.length>1)C=C.filter(it=>gk(it[4])===c.g);if(C.length!==1)continue;
+  const it=C[0];it[7]=it[7]||{};(it[7].d=it[7].d||{})[c.date]=c.st;n++}
+ const wx=WK.wilmette?WK.wilmette.x:[];for(const[k,v]of Object.entries(J.sec||{}))if(v)for(const it of wx)if(it[5]&&it[5].includes("keyword="+k)){it[7]={...(it[7]||{}),s:v};n++}
+ const pv=J.prev||{};for(const p of["maywood","tprime","wilmette"])if(WK[p]&&pv[p]){const s=ymd(new Date(pv[p]));if(!WK[p].ck||s>WK[p].ck)WK[p].ck=s}
+ return n}
+fetch("../status.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(J=>{if(J&&applySt(J)){if(typeof memo!=="undefined")memo.clear();render()}}).catch(()=>{});
 function applyRemote(d){if(!d)return;
  if(Array.isArray(d.saved))S.saved=new Set([...S.saved,...d.saved.filter(x=>typeof x==="string")]);
  if(Array.isArray(d.booked))S.booked=new Set([...S.booked,...d.booked.filter(x=>typeof x==="string")].slice(0,500));

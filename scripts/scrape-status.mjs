@@ -1,0 +1,140 @@
+// Reads live class spots from the clubs' own booking systems and writes status.json at the repo root.
+// Runs in GitHub Actions (see .github/workflows/scrape-status.yml) with a real headless browser.
+// Polite by design: one page at a time, a pause between pages, stop on a rate-limit page.
+// Output: { ck, ok: {maywood,tprime,wilmette}, cls: [{p, date, t, r, g, st, title}], sec: {"316018-04": "wl", ...} }
+// st codes match the app: di drop-in open, op spots open, wl waitlist, fu full.
+import { chromium } from "playwright";
+import { writeFileSync, readFileSync, existsSync } from "node:fs";
+
+const OUT = new URL("../status.json", import.meta.url);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const MON = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 };
+const nyToday = () => new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+const iso = (y, m, d) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+// Year for a month/day with no year: the next one on or after today (allowing a week back).
+function yearFor(m, d) { const t = nyToday(), y = t.getFullYear(), c = new Date(y, m - 1, d); return c < new Date(t.getTime() - 7 * 864e5) ? y + 1 : y; }
+// "6:30p" / "10a" / "03:00 PM" -> "18:30"
+function hhmm(s) {
+  const m = String(s).trim().match(/^(\d{1,2})(?::(\d{2}))?\s*([ap])/i); if (!m) return "";
+  let h = +m[1] % 12; if (/p/i.test(m[3])) h += 12; return `${String(h).padStart(2, "0")}:${m[2] || "00"}`;
+}
+// NTRP range in a title: "2.5-3.0" or "3.0"
+function rangeOf(s) { const m = String(s).replace(/[–—]/g, "-").match(/(\d\.\d)(?:\s*-\s*(\d\.\d))?/); return m ? (m[2] ? `${m[1]}-${m[2]}` : m[1]) : ""; }
+const gender = (s) => (/\b(ladies|women'?s)\b/i.test(s) ? "f" : /\bmen'?s\b/i.test(s) ? "m" : "");
+
+const out = { ck: new Date().toISOString(), ok: {}, cls: [], sec: {} };
+const browser = await chromium.launch();
+const page = await browser.newPage({ userAgent: "Mozilla/5.0 (compatible; CourtsideBoard/1.0; daily class-availability check)" });
+const blocked = async () => /Error 1015|rate limited|Access denied|Attention Required/i.test(await page.title() + " " + (await page.locator("body").innerText().catch(() => "")).slice(0, 400));
+
+// ---------- Maywood Racquets Club (CourtReserve) ----------
+async function maywood() {
+  const horizon = new Date(nyToday().getTime() + 21 * 864e5);
+  await page.goto("https://book.maywoodracquetsclub.com/Online/Public/EmbedCode/8892/58528", { waitUntil: "networkidle", timeout: 60000 });
+  if (await blocked()) throw new Error("Maywood list blocked");
+  const list = await page.evaluate(() => {
+    const out = [];
+    document.querySelectorAll("a").forEach((a) => {
+      if (a.innerText.trim() !== "Details" || !/Events\/Details\/8892\//.test(a.href)) return;
+      let c = a; for (let i = 0; i < 6 && c && !/\d{1,2}(st|nd|rd|th),/.test(c.innerText); i++) c = c.parentElement;
+      out.push({ href: a.href.split("?")[0], text: c ? c.innerText : "" });
+    });
+    return out;
+  });
+  const seen = new Set();
+  for (const it of list) {
+    const code = it.href.split("/").pop();
+    if (seen.has(code)) continue; seen.add(code);
+    const lines = it.text.split("\n").map((x) => x.trim()).filter(Boolean);
+    const title = lines[1] || lines[0] || "";
+    if (!/clinic/i.test(title) || /cardio|rally|intro|hot shots|round robin|private/i.test(title)) continue;
+    const dm = it.text.match(/[A-Z][a-z]{2}, ([A-Z][a-z]{2}) (\d{1,2})/); if (!dm) continue;
+    const m0 = MON[dm[1].toUpperCase()], d0 = +dm[2], first = new Date(yearFor(m0, d0), m0 - 1, d0);
+    if (first > horizon) continue;
+    await sleep(2500);
+    await page.goto(it.href, { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.locator("h1").first().waitFor({ timeout: 15000 }).catch(() => {});
+    if (await blocked()) { console.log("Maywood rate-limited; stopping early"); break; }
+    const tab = page.getByRole("tab", { name: /Dates/ });
+    if (await tab.count()) { await tab.first().click().catch(() => {}); await sleep(400); }
+    const main = await page.locator("main").innerText().catch(() => "");
+    const h1 = await page.locator("h1").first().innerText().catch(() => title);
+    const r = rangeOf(h1), g = gender(h1);
+    const di = main.indexOf("Dates (");
+    if (di >= 0) {
+      // rows like: "SUN\n13\nDEC\n6:30p - 8p\nFull\n$65.00\nFull"  or  "MON\n14\nDEC\n10:30a - 12p\n$65.00\nRegister"
+      const rows = main.slice(di).replace(/\n+/g, " ").split(/(?=\b(?:SUN|MON|TUE|WED|THU|FRI|SAT) \d{1,2} [A-Z]{3}\b)/);
+      for (const row of rows) {
+        const m = row.match(/^(?:SUN|MON|TUE|WED|THU|FRI|SAT) (\d{1,2}) ([A-Z]{3}) (\d{1,2}(?::\d{2})?[ap])/); if (!m) continue;
+        const mo = MON[m[2]], dd = +m[1], date = iso(yearFor(mo, dd), mo, dd);
+        out.cls.push({ p: "maywood", date, t: hhmm(m[3]), r, g, st: /\bFull\b/.test(row) ? "wl" : "di", title: h1 });
+      }
+    } else {
+      // single-date event: header shows the date, time and either Register or Full/Join Waitlist
+      const m = main.match(/[A-Z][a-z]{2}, ([A-Z][a-z]{2}) (\d{1,2})[a-z]{2}(?: \d{4})?\s*\n\s*(\d{1,2}(?::\d{2})?[ap])/);
+      if (m) { const mo = MON[m[1].toUpperCase()], dd = +m[2];
+        out.cls.push({ p: "maywood", date: iso(yearFor(mo, dd), mo, dd), t: hhmm(m[3]), r, g, st: /\bFull\b|Join Waitlist/.test(main.slice(0, 600)) ? "wl" : "di", title: h1 }); }
+    }
+  }
+  out.ok.maywood = true;
+}
+
+// ---------- Tennis Prime (PlayByPoint) ----------
+async function tprime() {
+  await page.goto("https://fortlee.playbypoint.com/programs?facility_id=571&category=Adult+Clinics&search=&view=grid", { waitUntil: "networkidle", timeout: 60000 });
+  const links = [...new Set(await page.$$eval('a[href*="/programs/"]', (as) => as.map((a) => a.href)))];
+  for (const href of links) {
+    await sleep(1500);
+    await page.goto(href, { waitUntil: "networkidle", timeout: 45000 });
+    await page.getByText(/Event Dates|Upcoming sessions/).first().waitFor({ timeout: 15000 }).catch(() => {});
+    const t = await page.locator("body").innerText();
+    const name = (t.match(/Club\n+(.+)\n/) || [])[1] || "";
+    const i = t.search(/Event Dates|Upcoming sessions/); if (i < 0) continue;
+    const re = /[A-Z][a-z]{2}, ([A-Z][a-z]{2}) (\d{1,2})\s*\n\s*(\d{1,2}:\d{2} [AP]M) - [^\n]+\n[^\n]*\n\s*(Full|Open)/gi;
+    let m; const sl = t.slice(i);
+    while ((m = re.exec(sl))) {
+      const mo = MON[m[1].toUpperCase()], dd = +m[2];
+      out.cls.push({ p: "tprime", date: iso(yearFor(mo, dd), mo, dd), t: hhmm(m[3]), r: "", g: "", st: /full/i.test(m[4]) ? "fu" : "di", title: name });
+    }
+  }
+  out.ok.tprime = true;
+}
+
+// ---------- Wilmette Park District (WebTrac) ----------
+async function wilmette() {
+  for (const kw of ["316015", "316018", "316019", "316020"]) {
+    await sleep(1500);
+    await page.goto(`https://ilwilmetteweb.myvscloud.com/webtrac/web/search.html?Action=Start&module=AR&display=Detail&keyword=${kw}`, { waitUntil: "networkidle", timeout: 45000 });
+    const sn = page.getByText("Search Now", { exact: true });
+    if (await sn.count()) await sn.first().click().catch(() => {});
+    await page.locator("table").first().waitFor({ state: "attached", timeout: 15000 }).catch(() => {});
+    const rows = await page.$$eval("table tr", (trs) => trs.map((r) => [...r.cells].map((c) => c.textContent.replace(/\s+/g, " ").trim())));
+    for (const c of rows) {
+      if (c.length < 4) continue;
+      const av = c[1].replace("Availability", "").trim(), id = c[2].replace("Activity #", "").trim();
+      if (!/^\d{6}-\d{2}$/.test(id)) continue;
+      out.sec[id] = /wait/i.test(av) ? "wl" : /full|closed/i.test(av) ? "fu" : /avail/i.test(av) ? "op" : "";
+    }
+  }
+  out.ok.wilmette = Object.keys(out.sec).length > 0;
+}
+
+for (const [name, fn] of [["maywood", maywood], ["tprime", tprime], ["wilmette", wilmette]]) {
+  try { await fn(); } catch (e) { out.ok[name] = false; console.log(name, "failed:", String(e).slice(0, 200)); }
+}
+await browser.close();
+
+// Keep last good data for a source that failed this time, so one bad run doesn't wipe the marks.
+if (existsSync(OUT)) {
+  try {
+    const prev = JSON.parse(readFileSync(OUT, "utf8"));
+    for (const p of ["maywood", "tprime"]) if (!out.ok[p]) out.cls.push(...(prev.cls || []).filter((x) => x.p === p));
+    if (!out.ok.wilmette) out.sec = prev.sec || {};
+    out.prev = { ...(prev.prev || {}) };
+    for (const p of ["maywood", "tprime", "wilmette"]) out.prev[p] = out.ok[p] ? out.ck : (prev.prev || {})[p] || prev.ck;
+  } catch { /* first run */ }
+} else out.prev = Object.fromEntries(["maywood", "tprime", "wilmette"].map((p) => [p, out.ok[p] ? out.ck : null]));
+
+out.cls.sort((a, b) => (a.p + a.date + a.t).localeCompare(b.p + b.date + b.t));
+writeFileSync(OUT, JSON.stringify(out, null, 1) + "\n");
+console.log(`maywood ${out.ok.maywood} tprime ${out.ok.tprime} wilmette ${out.ok.wilmette}; ${out.cls.length} dated classes, ${Object.keys(out.sec).length} sections`);
